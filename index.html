@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neon Flappy | Stress Relief Game</title>
+<style>
+:root{--cyan:#5cf6ff;--green:#61f5a5;--background:#05091b;--panel:rgba(5,12,30,.94)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:100%;min-height:100vh;overflow:hidden;background:var(--background);color:#fff;font-family:Inter,Arial,sans-serif}
+#gameCanvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:2}
+.score-box{position:absolute;top:22px;left:50%;transform:translateX(-50%);text-align:center;text-shadow:0 0 20px var(--cyan)}
+#score{font-size:55px;font-weight:900}#bestScore{color:#b9d9f4;font-size:12px;letter-spacing:2px}
+.stress-box{position:absolute;top:15px;right:15px;width:245px;padding:12px;border:1px solid #5cf6ff66;border-radius:15px;background:var(--panel);box-shadow:0 0 25px #00d9ff22;backdrop-filter:blur(12px)}
+.stress-box strong{display:block;color:#bffaff;font-size:11px;letter-spacing:2px}
+#stressCanvas{width:100%;height:65px;display:block;margin-top:5px}
+#stressValue{text-align:right;font-size:10px;color:var(--green)}.monitor-note{margin-top:4px;text-align:right;font-size:9px;color:#829db8}
+#gameHint{position:absolute;bottom:7%;width:100%;text-align:center;color:#d9efff;font-size:13px;letter-spacing:2px}
+.overlay{position:fixed;inset:0;z-index:5;display:flex;justify-content:center;align-items:center;padding:15px;background:rgba(2,5,18,.72);backdrop-filter:blur(10px)}
+.hidden{display:none!important}
+.panel{width:min(440px,95vw);max-height:94vh;overflow:auto;padding:30px 25px;text-align:center;border:1px solid #67efff77;border-radius:23px;background:linear-gradient(145deg,rgba(13,27,58,.98),rgba(8,11,31,.98));box-shadow:0 0 55px #00d9ff22,inset 0 0 25px #00d9ff08}
+.tag{color:var(--cyan);font-size:10px;font-weight:bold;letter-spacing:2px;margin-bottom:15px}
+.panel h1{font-size:clamp(30px,7vw,43px);letter-spacing:2px;margin-bottom:12px}.panel h1 span{color:var(--cyan);text-shadow:0 0 20px #00dfff88}
+.description{color:#b8d2e9;font-size:14px;line-height:1.6;margin:12px 0 20px}.bird-icon{font-size:65px;margin:12px 0;filter:drop-shadow(0 0 15px #ffca55)}
+.panel h3{font-size:12px;letter-spacing:2px;margin:15px 0;color:#c9eaff}
+.levels{display:flex;justify-content:center;gap:10px;margin:18px 0}
+.level{flex:1;padding:12px 8px;border-radius:9px;border:1px solid #5cf6ff66;color:white;background:transparent;font-size:12px;font-weight:bold;cursor:pointer;transition:.25s}
+.level:hover,.level.active{color:#061321;background:var(--cyan);box-shadow:0 0 20px #5cf6ff55}
+#levelDescription{min-height:18px;color:#9fbcd5;font-size:11px;margin-bottom:20px}
+.main-btn{width:100%;padding:15px;border:0;border-radius:50px;background:linear-gradient(90deg,#61f5ff,#a1ffcf);color:#04101e;font-weight:900;font-size:15px;letter-spacing:1px;cursor:pointer;box-shadow:0 0 25px #53eaff55;transition:.3s}
+.main-btn:hover{transform:scale(1.03);box-shadow:0 0 35px #53eaff99}
+.controls{color:#829db8;font-size:10px;margin-top:18px;letter-spacing:1px}
+.secondary-btn{display:block;width:100%;margin-top:12px;padding:12px;border:1px solid #5cf6ff66;border-radius:50px;color:white;background:transparent;cursor:pointer}
+.breathing-panel{padding:35px 25px}.breathing-orb{width:125px;height:125px;margin:28px auto;display:flex;justify-content:center;align-items:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,white,#69f6ff 22%,#2476dc 65%,#182b79);box-shadow:0 0 25px #4eeeff,0 0 65px #357bff88;transition:transform 1s ease}
+.breathing-orb.inhale{transform:scale(1.25)}.breathing-orb.exhale{transform:scale(.75)}
+#breathingText{color:#07172b;font-size:13px;font-weight:900;letter-spacing:2px}
+#countdown{font-size:40px;font-weight:900;color:var(--cyan);font-variant-numeric:tabular-nums}
+#breathingInstruction{margin:10px;color:#b9e8f6;font-size:14px}
+.progress-track{width:100%;height:5px;border-radius:10px;overflow:hidden;background:#263b57;margin-top:20px}
+#breathingProgress{width:0%;height:100%;background:var(--cyan);box-shadow:0 0 15px var(--cyan)}
+.breathing-note{margin-top:15px;color:#829db8;font-size:11px}
+.result{margin:15px 0;padding:18px;border:1px solid #5cf6ff44;border-radius:15px;background:#5cf6ff0b}
+.result p{font-size:11px;color:#b9d9f4;letter-spacing:2px}.result h2{font-size:45px;color:var(--cyan);margin:8px}
+#gameMessage{font-size:13px;color:#b9d9f4;margin-bottom:20px}
+footer{position:fixed;bottom:10px;width:100%;text-align:center;color:#66839f;font-size:9px;letter-spacing:2px;pointer-events:none;z-index:3}
+@media(max-width:600px){.stress-box{top:10px;right:8px;width:155px;padding:8px}.stress-box strong{font-size:9px}#stressCanvas{height:45px}.monitor-note{font-size:8px}.score-box{top:25px;left:28%}#score{font-size:38px}.panel{padding:25px 18px}.levels{gap:6px}.level{font-size:10px;padding:11px 5px}#gameHint{bottom:5%;font-size:10px}footer{font-size:7px}}
+@media(max-height:650px){.panel{padding:18px}.bird-icon{font-size:42px;margin:5px}.breathing-orb{width:95px;height:95px;margin:15px auto}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="hud">
+  <div class="score-box"><div id="score">0</div><div id="bestScore">BEST 0</div></div>
+  <div class="stress-box"><strong>STRESS MONITOR</strong><canvas id="stressCanvas" width="440" height="120"></canvas><div id="stressValue">STRESS LEVEL: 0%</div><div class="monitor-note">Simulated game activity</div></div>
+  <div id="gameHint">TAP / CLICK / SPACE TO FLY</div>
+</div>
+
+<div class="overlay" id="startScreen"><div class="panel">
+  <div class="tag">STRESS RELIEF GAMING EXPERIENCE</div><h1>NEON <span>FLAPPY</span></h1>
+  <p class="description">Fly through the neon gates. Relax your mind and enjoy the game.</p>
+  <div class="bird-icon">🐤</div><h3>SELECT YOUR DIFFICULTY</h3>
+  <div class="levels"><button class="level active" data-level="easy">EASY</button><button class="level" data-level="medium">MEDIUM</button><button class="level" data-level="hard">HARD</button></div>
+  <p id="levelDescription">Easy mode: Slower pipes and wider gaps.</p>
+  <button class="main-btn" id="startBtn">START GAME</button><p class="controls">SPACE • MOUSE CLICK • TOUCH</p>
+</div></div>
+
+<div class="overlay hidden" id="breathingScreen"><div class="panel breathing-panel">
+  <div class="tag">MINDFULNESS BREAK</div><h1>RESET <span>YOUR MIND</span></h1>
+  <p class="description">Take a short pause before your next flight. Follow the breathing animation comfortably.</p>
+  <div class="breathing-orb" id="breathingOrb"><span id="breathingText">INHALE</span></div>
+  <div id="countdown">10</div><p id="breathingInstruction">Breathe in slowly...</p>
+  <div class="progress-track"><div id="breathingProgress"></div></div>
+  <p class="breathing-note">10-second guided breathing exercise</p>
+</div></div>
+
+<div class="overlay hidden" id="gameOverScreen"><div class="panel">
+  <div class="tag">FLIGHT COMPLETED</div><h1>GAME <span>OVER</span></h1><div class="bird-icon">🐤</div>
+  <div class="result"><p>YOUR SCORE</p><h2 id="finalScore">0</h2><p id="finalBest">BEST SCORE: 0</p></div>
+  <p id="gameMessage">Great attempt! Take a moment to relax.</p>
+  <button class="main-btn" id="restartBtn">PLAY AGAIN</button><button class="secondary-btn" id="homeBtn">MAIN MENU</button>
+</div></div>
+<footer>NEON FLAPPY | INNOVATION DESIGN THINKING PROJECT</footer>
+
+<script>
+"use strict";
+const canvas=document.getElementById("gameCanvas"),ctx=canvas.getContext("2d");
+const stressCanvas=document.getElementById("stressCanvas"),stressCtx=stressCanvas.getContext("2d");
+const startScreen=document.getElementById("startScreen"),breathingScreen=document.getElementById("breathingScreen"),gameOverScreen=document.getElementById("gameOverScreen");
+const startBtn=document.getElementById("startBtn"),restartBtn=document.getElementById("restartBtn"),homeBtn=document.getElementById("homeBtn");
+const scoreElement=document.getElementById("score"),bestScoreElement=document.getElementById("bestScore"),finalScoreElement=document.getElementById("finalScore"),finalBestElement=document.getElementById("finalBest");
+const breathingOrb=document.getElementById("breathingOrb"),breathingText=document.getElementById("breathingText"),countdown=document.getElementById("countdown"),breathingInstruction=document.getElementById("breathingInstruction"),breathingProgress=document.getElementById("breathingProgress");
+const stressValue=document.getElementById("stressValue"),gameHint=document.getElementById("gameHint");
+const WIDTH=480,HEIGHT=640;canvas.width=WIDTH;canvas.height=HEIGHT;
+const levels={easy:{speed:2.5,gap:190,gravity:.32,jump:-6.5,spawn:115},medium:{speed:3.5,gap:155,gravity:.40,jump:-7.2,spawn:100},hard:{speed:4.5,gap:125,gravity:.46,jump:-7.8,spawn:90}};
+let selectedLevel="easy",settings=levels.easy,state="menu",bird={},pipes=[],score=0,bestScore=0,frame=0,stress=0,stressHistory=Array(110).fill(0),animationId=null,breathingInterval=null,breathingTimeout=null,lastTime=0;
+try{bestScore=Number(localStorage.getItem("neonFlappyBest")||0)||0}catch(error){bestScore=0}
+bestScoreElement.textContent="BEST "+bestScore;
+function showScreen(screen){[startScreen,breathingScreen,gameOverScreen].forEach(s=>s.classList.add("hidden"));screen.classList.remove("hidden")}
+function stopBreathing(){clearInterval(breathingInterval);clearTimeout(breathingTimeout);breathingInterval=null;breathingTimeout=null}
+document.querySelectorAll(".level").forEach(button=>button.addEventListener("click",()=>{document.querySelectorAll(".level").forEach(btn=>btn.classList.remove("active"));button.classList.add("active");selectedLevel=button.dataset.level;settings=levels[selectedLevel];document.getElementById("levelDescription").textContent={easy:"Easy mode: Slower pipes and wider gaps.",medium:"Medium mode: Balanced speed and challenge.",hard:"Hard mode: Faster pipes and smaller gaps."}[selectedLevel]}));
+function startBreathing(){stopBreathing();state="breathing";showScreen(breathingScreen);breathingOrb.classList.remove("inhale","exhale");breathingText.textContent="INHALE";breathingInstruction.textContent="Breathe in slowly...";countdown.textContent="10";breathingProgress.style.width="0%";const startTime=performance.now();function updateBreathing(){if(state!=="breathing")return;const elapsed=(performance.now()-startTime)/1000;countdown.textContent=Math.max(0,Math.ceil(10-elapsed));breathingProgress.style.width=Math.min(100,elapsed*10)+"%";if(elapsed<5){breathingText.textContent="INHALE";breathingInstruction.textContent="Breathe in slowly...";breathingOrb.classList.add("inhale");breathingOrb.classList.remove("exhale")}else if(elapsed<10){breathingText.textContent="EXHALE";breathingInstruction.textContent="Breathe out gently...";breathingOrb.classList.remove("inhale");breathingOrb.classList.add("exhale")}if(elapsed>=10){stopBreathing();countdown.textContent="GO!";breathingText.textContent="READY";breathingInstruction.textContent="Your game is starting...";breathingTimeout=setTimeout(()=>{if(state==="breathing")startGame()},600)}}updateBreathing();breathingInterval=setInterval(updateBreathing,100)}
+function createBird(){return{x:105,y:300,radius:15,velocity:0,rotation:0}}
+function startGame(){stopBreathing();state="playing";showScreen(startScreen);startScreen.classList.add("hidden");bird=createBird();pipes=[];score=0;frame=0;stress=5;stressHistory=Array(110).fill(5);scoreElement.textContent="0";gameHint.textContent="TAP / CLICK / SPACE TO FLY";lastTime=performance.now()}
+function flap(){if(state!=="playing")return;bird.velocity=settings.jump;bird.rotation=-.35}
+function handleInput(event){if(event.type==="keydown"){if(event.code!=="Space"&&event.code!=="ArrowUp")return;event.preventDefault()}if(state==="playing")flap()}
+document.addEventListener("keydown",handleInput);
+canvas.addEventListener("pointerdown",event=>{event.preventDefault();handleInput({type:"pointer"})});
+function createPipe(){const gap=settings.gap,margin=75,minTop=margin,maxTop=HEIGHT-gap-margin,top=Math.random()*(maxTop-minTop)+minTop;pipes.push({x:WIDTH,width:65,top,bottom:top+gap,scored:false})}
+function drawBackground(){const gradient=ctx.createLinearGradient(0,0,0,HEIGHT);gradient.addColorStop(0,"#07122c");gradient.addColorStop(.55,"#10264c");gradient.addColorStop(1,"#05091b");ctx.fillStyle=gradient;ctx.fillRect(0,0,WIDTH,HEIGHT);for(let i=0;i<45;i++){const x=(i*97+frame*.15)%WIDTH,y=(i*137)%HEIGHT;ctx.fillStyle="rgba(140,230,255,.55)";ctx.beginPath();ctx.arc(x,y,1.5,0,Math.PI*2);ctx.fill()}ctx.fillStyle="#102b4c";ctx.fillRect(0,HEIGHT-18,WIDTH,18);ctx.fillStyle="#5cf6ff";ctx.fillRect(0,HEIGHT-18,WIDTH,2)}
+function drawBird(){if(!bird.radius)return;ctx.save();ctx.translate(bird.x,bird.y);ctx.rotate(bird.rotation);ctx.shadowBlur=22;ctx.shadowColor="#ffbb32";const gradient=ctx.createRadialGradient(-5,-8,2,0,0,25);gradient.addColorStop(0,"#fff4ad");gradient.addColorStop(.5,"#ffd34e");gradient.addColorStop(1,"#ff8a20");ctx.fillStyle=gradient;ctx.beginPath();ctx.ellipse(0,0,21,16,0,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle="#ff9f35";ctx.beginPath();ctx.ellipse(-7,4,10,6,-.4,0,Math.PI*2);ctx.fill();ctx.fillStyle="white";ctx.beginPath();ctx.arc(9,-7,5,0,Math.PI*2);ctx.fill();ctx.fillStyle="#10172c";ctx.beginPath();ctx.arc(11,-7,2,0,Math.PI*2);ctx.fill();ctx.fillStyle="#ff6035";ctx.beginPath();ctx.moveTo(18,-1);ctx.lineTo(30,3);ctx.lineTo(18,7);ctx.closePath();ctx.fill();ctx.restore()}
+function drawPipes(){pipes.forEach(pipe=>{ctx.shadowBlur=20;ctx.shadowColor="#00eaff";const g=ctx.createLinearGradient(pipe.x,0,pipe.x+pipe.width,0);g.addColorStop(0,"#07516b");g.addColorStop(.5,"#0c9db2");g.addColorStop(1,"#073c62");ctx.fillStyle=g;ctx.fillRect(pipe.x,0,pipe.width,pipe.top);ctx.fillRect(pipe.x,pipe.bottom,pipe.width,HEIGHT-pipe.bottom);ctx.strokeStyle="#5cf6ff";ctx.lineWidth=3;ctx.strokeRect(pipe.x,0,pipe.width,pipe.top);ctx.strokeRect(pipe.x,pipe.bottom,pipe.width,HEIGHT-pipe.bottom);ctx.fillStyle="#36cde2";ctx.fillRect(pipe.x-5,pipe.top-14,pipe.width+10,14);ctx.fillRect(pipe.x-5,pipe.bottom,pipe.width+10,14)});ctx.shadowBlur=0}
+function checkCollision(pipe){const r=bird.radius,overlap=bird.x+r>pipe.x&&bird.x-r<pipe.x+pipe.width;if(!overlap)return false;return bird.y-r<pipe.top||bird.y+r>pipe.bottom}
+function updateGame(delta){if(state!=="playing")return;frame++;bird.velocity+=settings.gravity*delta*60;bird.y+=bird.velocity*delta*60;bird.rotation=Math.min(.65,Math.max(-.4,bird.velocity*.06));if(frame%settings.spawn===0)createPipe();pipes.forEach(pipe=>{pipe.x-=settings.speed*delta*60;if(!pipe.scored&&pipe.x+pipe.width<bird.x){pipe.scored=true;score++;scoreElement.textContent=score}if(checkCollision(pipe))endGame()});pipes=pipes.filter(pipe=>pipe.x+pipe.width>0);if(bird.y+bird.radius>=HEIGHT-18||bird.y-bird.radius<=0)endGame();updateStress()}
+function updateStress(){let target=10;target+=Math.min(1,Math.abs(bird.velocity)/10)*30;pipes.forEach(pipe=>{if(Math.abs(pipe.x-bird.x)<100)target+=20});target+=Math.min(score*.7,25);target=Math.min(100,target);stress+=(target-stress)*.035}
+function drawStressMonitor(){const width=stressCanvas.width,height=stressCanvas.height;stressHistory.push(stress);stressHistory.shift();stressCtx.clearRect(0,0,width,height);stressCtx.strokeStyle="rgba(120,190,220,.18)";stressCtx.lineWidth=1;for(let y=20;y<height;y+=30){stressCtx.beginPath();stressCtx.moveTo(0,y);stressCtx.lineTo(width,y);stressCtx.stroke()}const color=stress<35?"#52f5a5":stress<68?"#ffe36b":"#ff536b";stressCtx.beginPath();stressHistory.forEach((value,index)=>{const x=index*(width/(stressHistory.length-1)),y=height-8-(value/100)*(height-18);if(index===0)stressCtx.moveTo(x,y);else stressCtx.lineTo(x,y)});stressCtx.strokeStyle=color;stressCtx.lineWidth=4;stressCtx.shadowColor=color;stressCtx.shadowBlur=12;stressCtx.stroke();stressCtx.shadowBlur=0;stressValue.textContent="STRESS LEVEL: "+Math.round(stress)+"%";stressValue.style.color=color}
+function endGame(){if(state!=="playing")return;state="over";if(score>bestScore){bestScore=score;try{localStorage.setItem("neonFlappyBest",String(bestScore))}catch(error){console.warn("Could not save high score.")}}bestScoreElement.textContent="BEST "+bestScore;finalScoreElement.textContent=score;finalBestElement.textContent="BEST SCORE: "+bestScore;document.getElementById("gameMessage").textContent=score>=10?"Excellent flight! Great work!":"Good attempt! Every try is progress.";showScreen(gameOverScreen)}
+startBtn.addEventListener("click",startBreathing);restartBtn.addEventListener("click",startBreathing);
+homeBtn.addEventListener("click",()=>{stopBreathing();state="menu";pipes=[];showScreen(startScreen)});
+function gameLoop(timestamp){const delta=Math.min((timestamp-lastTime)/1000||0,.04);lastTime=timestamp;drawBackground();if(state==="playing"){updateGame(delta);if(state==="playing"){drawPipes();drawBird()}}else{if(state==="menu"){bird={x:105,y:300+Math.sin(timestamp*.003)*8,radius:15,rotation:0}}if(bird.radius)drawBird()}drawStressMonitor();animationId=requestAnimationFrame(gameLoop)}
+function initializeGame(){bird=createBird();pipes=[];score=0;state="menu";showScreen(startScreen);lastTime=performance.now();if(animationId!==null)cancelAnimationFrame(animationId);animationId=requestAnimationFrame(gameLoop)}
+initializeGame();
+</script>
+</body>
+</html>
